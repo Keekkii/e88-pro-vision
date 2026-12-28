@@ -1,20 +1,16 @@
-"""YOLO object detection on the E88 Pro video. q quits, s saves a snapshot.
-Results go to last_detect.log."""
+"""YOLO object detection on the E88 Pro video. q quits, c switches camera, s saves a snapshot,
+f toggles fullscreen. Results are added to last_detect.log."""
 import collections
-import datetime
 import logging
 import os
 import time
 
 import video  # must come before ultralytics: it sets the RTSP options before cv2 loads
-import cv2
 import numpy as np
 import torch
 from ultralytics import YOLO
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-MODEL = os.path.join(HERE, "yolo26n.pt")
-SNAPSHOTS = os.path.join(HERE, "snapshots")
+MODEL = os.path.join(video.HERE, "yolo26n.pt")
 
 log = logging.getLogger("detect")
 
@@ -65,20 +61,8 @@ class Detector:
             self.next_report = now + 5
 
         shown = result.plot()  # boxes with label and confidence
-        text = f"{fps:.1f} FPS  {ms:.1f} ms"
-        cv2.putText(shown, text, (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 4)
-        cv2.putText(shown, text, (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+        video.draw_text(shown, f"{fps:.1f} FPS  {ms:.1f} ms", 25)
         return shown
-
-    def on_key(self, key, frame):
-        if key != ord("s"):
-            return
-        os.makedirs(SNAPSHOTS, exist_ok=True)
-        name = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f") + ".jpg"
-        if cv2.imwrite(os.path.join(SNAPSHOTS, name), frame):
-            log.info("Saved snapshots/%s", name)
-        else:
-            log.error("Could not save snapshots/%s", name)
 
     def summary(self):
         if self.frames:

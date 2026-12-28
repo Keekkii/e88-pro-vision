@@ -71,3 +71,41 @@ RTX 4060 laptop GPU.
 - Drone: the picture looks very zoomed in. The code is not cropping it: a 640x352 test frame
   reached the window at 640x352 with all four corners intact. Cause unknown.
   The zoom was not checked in the phone app.
+
+## 2026-12-28: camera switching, fullscreen and startup retry
+
+Added to both scripts: `c` switches camera, `f` toggles fullscreen, `s` saves a snapshot.
+Switching sends `06 01` (front) or `06 02` (bottom) to UDP 7099, then reopens the video.
+
+### Worked on the drone
+
+Switching to the bottom camera and back in one `video.py` run, without the window closing:
+
+| | Front (`06 01`) | Bottom (`06 02`) |
+|---|---|---|
+| Resolution | 640x352 | 240x320 |
+| Average FPS | 14.7 to 15.3 | 28.4 |
+| Time to switch to it | 2.8 s (2nd attempt) | 1.5 s (1st attempt) |
+
+### Problems
+
+- In the first version, pressing `c` closed the window, and a rerun then showed the other
+  camera. That run's log was overwritten, so the exact cause is unknown. The scripts now retry
+  for up to 20 s after a switch, and logs are no longer overwritten.
+- The scripts often had to be started twice. The logs show the drone's port was reachable, but
+  opening the video failed within 0.1 s. The same request worked seconds later. Why the drone
+  does this is unknown. The scripts now retry at startup too.
+- Three other `detect.py` starts failed because the drone could not be reached at all.
+
+### Not confirmed on the drone
+
+- The startup retry. Tested only with a simulated drone.
+- Camera switching in `detect.py`. Tested only with a simulated drone; it uses the same code as
+  `video.py`.
+- Snapshots. None have been saved from the drone yet.
+
+### Zoomed-in picture
+
+Not caused by using the wrong camera: 640x352 is the front camera, and the bottom camera sends
+240x320. The code does not crop the picture either (see the previous entry). The cause is still
+unknown. Decided to leave it as it is.

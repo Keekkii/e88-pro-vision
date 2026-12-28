@@ -1,7 +1,8 @@
 # E88 Pro vision
 
 Shows the live camera of an E88 Pro toy drone in a window on a Windows laptop, with
-optional YOLO object detection. It only receives video; it does not control the drone.
+optional YOLO object detection. It has no flight control: the only packets it sends to the
+drone's control port (UDP 7099) switch the camera.
 
 - `video.py`: live video only
 - `detect.py`: live video with boxes, labels, confidence, FPS and inference time
@@ -35,8 +36,8 @@ This was tested on an RTX 4060 laptop GPU. After setup, no internet is needed.
 
 ## Run with the drone
 
-1. Close the phone app.
-2. Turn on the drone and join its Wi-Fi. It has no internet.
+1. If you use the phone app, close it. No phone is needed.
+2. Turn on the drone, wait about 20 seconds and join its Wi-Fi. It has no internet.
 3. Run:
 
    ```
@@ -50,16 +51,27 @@ This was tested on an RTX 4060 laptop GPU. After setup, no internet is needed.
    ```
 
 4. If the Windows firewall asks, allow Python on public networks.
-5. To quit, click the video window and press `q`. In `detect.py`, `s` saves a snapshot to
-   `snapshots/`, which Git ignores.
+5. Click the video window and use these keys:
+
+   | Key | Action |
+   |---|---|
+   | `f` | Fullscreen on or off |
+   | `c` | Switch between the front and bottom camera |
+   | `s` | Save a snapshot to `snapshots/`, which Git ignores |
+   | `q` | Quit |
+
+The scripts keep trying to open the video for up to 20 seconds, because the drone often refuses
+the first request. The camera label shows the camera that was asked for. At startup it assumes
+the front camera, so it can be wrong if the drone was left on the bottom one.
 
 Use `--host` if the drone's address is not `192.168.1.1`.
-Each run overwrites its log with the connection result, resolution, FPS and any error:
+Each run adds to its log the connection result, resolution, FPS and any error:
 `last_run.log` for `video.py`, and `last_detect.log` for `detect.py`, which also logs
 inference time and detected classes.
 
 The stream is `rtsp://192.168.1.1:7070/webcam`, received over UDP. The address comes from
-[Hack a Drone](https://cie.uoc.ac.in/projects/hack_a_drone/).
+[Hack a Drone](https://cie.uoc.ac.in/projects/hack_a_drone/), and the camera switch packets from
+[e88pro-reverse-RC-FPV-](https://github.com/Buff220/e88pro-reverse-RC-FPV-).
 
 Test results are in [docs/LOG.md](docs/LOG.md).
 
