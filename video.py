@@ -41,8 +41,11 @@ def open_stream(args):
     ])
 
 
-def show(cap):
-    """Display frames until q, the window is closed, or the stream stops."""
+def show(cap, viewer=None):
+    """Display frames until q, the window is closed, or the stream stops.
+
+    A viewer can change each frame, handle other keys and log a summary (see detect.py).
+    """
     frames = 0
     first = last = None
     next_report = 0
@@ -62,10 +65,15 @@ def show(cap):
                 log.info("%d frames, average %.1f FPS", frames, (frames - 1) / (last - first))
                 next_report = last + 5
 
+            if viewer:
+                frame = viewer.process(frame)
             cv2.imshow(WINDOW, frame)
-            if cv2.waitKey(1) & 0xFF == ord("q"):
+            key = cv2.waitKey(1) & 0xFF
+            if key == ord("q"):
                 log.info("Quit with q")
                 return
+            if viewer:
+                viewer.on_key(key, frame)
             if cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
                 log.info("Window closed")
                 return
@@ -75,10 +83,12 @@ def show(cap):
                      frames, last - first, (frames - 1) / (last - first))
         else:
             log.info("Total: %d frames", frames)
+        if viewer:
+            viewer.summary()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(description=__doc__, log_name="last_run.log", make_viewer=None):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--host", default="192.168.1.1", help="drone IP address")
     parser.add_argument("--source", type=int, help="webcam number, for testing without the drone")
     args = parser.parse_args()
@@ -88,7 +98,7 @@ def main():
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
         handlers=[
-            logging.FileHandler(os.path.join(here, "last_run.log"), mode="w", encoding="utf-8"),
+            logging.FileHandler(os.path.join(here, log_name), mode="w", encoding="utf-8"),
             logging.StreamHandler(),
         ],
     )
@@ -96,6 +106,7 @@ def main():
 
     cap = None
     try:
+        viewer = make_viewer() if make_viewer else None
         if args.source is None and not port_reachable(args.host):
             return 1
         cap = open_stream(args)
@@ -103,7 +114,7 @@ def main():
             log.error("Could not open the stream")
             return 1
         log.info("Connected")
-        show(cap)
+        show(cap, viewer)
         return 0
     except KeyboardInterrupt:
         log.info("Stopped with Ctrl+C")
